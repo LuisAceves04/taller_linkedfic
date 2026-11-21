@@ -407,12 +407,5 @@
 
     </LinearLayout>
 
-    <!-- Vista corporativa incluida y controlada por la Activity según el tipo de cuenta. -->
-    <include
-        android:id="@+id/companyPublicationScreen"
-        layout="@layout/activity_company_publication"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -113,7 +113,8 @@ interface ApiService {
         @Part("_method") method: RequestBody,
         @Part("titulo") titulo: RequestBody,
         @Part("contenido") contenido: RequestBody,
-        @Part multimedia: MultipartBody.Part?
+        @Part multimedia: MultipartBody.Part?,
+        @Part("published_at") publishedAt: RequestBody? = null
     ): Call<JsonObject>
 
     @DELETE("publicaciones/{id}")
@@ -204,7 +205,8 @@ interface ApiService {
     ): Call<RespuestaUsuariosBuscados>
 
     @GET("feed")
-    fun obtenerFeedCompleto(@Header("Authorization") token: String
+    fun obtenerFeedCompleto(
+        @Header("Authorization") token: String
     ): Call<RespuestaFeed>
 
     @Multipart
@@ -221,6 +223,12 @@ interface ApiService {
 
     @GET("modalidades")
     fun obtenerModalidades(): retrofit2.Call<com.google.gson.JsonElement>
+
+    @POST("vacantes/{id}/cerrar")
+    fun cerrarVacante(
+        @Header("Authorization") token: String,
+        @Path("id") idVacante: Int
+    ): Call<com.google.gson.JsonObject>
 
     @DELETE("vacantes/{id}")
     fun eliminarVacante(

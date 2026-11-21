@@ -62,7 +62,6 @@ class MainActivity : AppCompatActivity() {
     private var nuevaMediaUri: Uri? = null
     private var esNuevoVideoEdicion: Boolean = false
     private var ivEditarPreviewRef: ImageView? = null
-    private var vvEditarPreviewRef: VideoView? = null
 
     private var fechaProgramadaFormateada: String? = null
 
@@ -96,25 +95,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     // Selector para Edición de Publicaciones
+    private var tvEditarMultimediaHintRef: TextView? = null
     private val selectorEdicionLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             nuevaMediaUri = uri
             val mimeType = contentResolver.getType(uri) ?: ""
             esNuevoVideoEdicion = mimeType.startsWith("video")
 
-            if (esNuevoVideoEdicion) {
-                ivEditarPreviewRef?.visibility = View.GONE
-                vvEditarPreviewRef?.visibility = View.VISIBLE
-                vvEditarPreviewRef?.setVideoURI(uri)
-                vvEditarPreviewRef?.setOnPreparedListener { mp ->
-                    mp.isLooping = true
-                    vvEditarPreviewRef?.start()
-                }
+            ivEditarPreviewRef?.let { imageView ->
+                imageView.visibility = View.VISIBLE
+                com.bumptech.glide.Glide.with(this)
+                    .load(uri)
+                    .centerCrop()
+                    .into(imageView)
+            }
+            tvEditarMultimediaHintRef?.text = if (esNuevoVideoEdicion) {
+                "Nuevo video seleccionado"
             } else {
-                vvEditarPreviewRef?.stopPlayback()
-                vvEditarPreviewRef?.visibility = View.GONE
-                ivEditarPreviewRef?.setImageURI(uri)
-                ivEditarPreviewRef?.visibility = View.VISIBLE
+                "Nueva imagen seleccionada"
             }
         }
     }
@@ -164,7 +162,7 @@ class MainActivity : AppCompatActivity() {
         adapter = FeedAdapter(
             listaFeed = listaFeed,
             onEditarPublicacion = { item -> mostrarDialogoEditarPublicacion(item) },
-            onEliminarPublicacion = { item -> mostrarDialogoEliminarPublicacion(item.idPublicacion ?: -1) },
+            onEliminarPublicacion = { item -> mostrarDialogoEliminarPublicacion(item) },
             onEditarVacante = { item ->
                 if (item.idVacante != null) {
                     val intent = Intent(this, EditarVacanteActivity::class.java).apply {
@@ -181,9 +179,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             onEliminarVacante = { item ->
-                item.idVacante?.let { id ->
-                    mostrarDialogoEliminarVacante(id)
-                } ?: Toast.makeText(this, "Error: ID de vacante no encontrado", Toast.LENGTH_SHORT).show()
+                mostrarDialogoEliminarVacante(item)
             },
             onPerfilClick = { idUsuario -> abrirPerfilUsuario(idUsuario) },
             onVerVacanteClick = { item -> Toast.makeText(this, "Ver detalles vacante: ${item.titulo}", Toast.LENGTH_SHORT).show() }
@@ -417,64 +413,117 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun mostrarDialogoEditarPublicacion(itemFeed: FeedItem) {
-        val dialogView = layoutInflater.inflate(R.layout.activity_editar_publicacion, null)
+        val dialogView = layoutInflater.inflate(R.layout.activity_edit_company_publication, null)
 
-        val etTitulo = dialogView.findViewById<TextInputEditText>(R.id.etEditarTitulo)
-        val etContenido = dialogView.findViewById<TextInputEditText>(R.id.etEditarContenido)
-        val btnSeleccionarImagen = dialogView.findViewById<Button>(R.id.btnEditarSeleccionarImagen)
-        val ivPreview = dialogView.findViewById<ImageView>(R.id.ivEditarPreview)
-        val vvPreview = dialogView.findViewById<VideoView>(R.id.vvEditarPreview)
-        val btnCancelar = dialogView.findViewById<Button>(R.id.btnCancelarEdicion)
-        val btnGuardar = dialogView.findViewById<Button>(R.id.btnGuardarEdicion)
+        // Encabezados
+        val tvHeaderTitle = dialogView.findViewById<TextView>(R.id.tvCompanyPublicationEditHeaderTitle)
+        val tvIntro = dialogView.findViewById<TextView>(R.id.tvEditCompanyPublicationIntro)
 
-        etTitulo.setText(itemFeed.titulo)
-        etContenido.setText(itemFeed.contenido)
+        // Campos del formulario
+        val etTitulo = dialogView.findViewById<TextInputEditText>(R.id.etTituloPublicacion)
+        val etContenido = dialogView.findViewById<TextInputEditText>(R.id.etContenidoPublicacion)
+        val ivPreview = dialogView.findViewById<ImageView>(R.id.ivCompanyPublicationPreview)
+        val tvMultimediaHint = dialogView.findViewById<TextView>(R.id.tvEditMultimediaSelectionHint)
+        val btnSelectMultimedia = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSelectMultimedia)
+        val tilPublishedAt = dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilPublishedAt)
+        val etPublishedAt = dialogView.findViewById<TextInputEditText>(R.id.etPublishedAt)
+
+        // Botones de acción
+        val btnCancelar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelEditCompanyPublication)
+        val btnGuardar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSaveCompanyPublicationChanges)
+
+        // Metadatos ocultos del layout
+        val etIdPublicacion = dialogView.findViewById<TextView>(R.id.etIdPublicacion)
+        val etIdUsuario = dialogView.findViewById<TextView>(R.id.etIdUsuario)
+        val etMultimediaPublicacion = dialogView.findViewById<TextView>(R.id.etMultimediaPublicacion)
+        val etCreatedAt = dialogView.findViewById<TextView>(R.id.etCreatedAt)
+        val etUpdatedAt = dialogView.findViewById<TextView>(R.id.etUpdatedAt)
+
+        // Adaptar título si es empresa o alumno
+        val esEmpresa = itemFeed.usuario?.empresa != null
+        tvHeaderTitle.text = if (esEmpresa) "Editar publicación corporativa" else "Editar publicación"
+        tvIntro.text = if (esEmpresa) "Actualiza la publicación de tu organización" else "Actualiza tu publicación"
+
+        // Llenar valores actuales
+        etTitulo.setText(itemFeed.titulo ?: "")
+        etContenido.setText(itemFeed.contenido ?: "")
+        etIdPublicacion.text = (itemFeed.idPublicacion ?: "").toString()
+        etIdUsuario.text = (itemFeed.idUsuario ?: "").toString()
+        etMultimediaPublicacion.text = itemFeed.multimedia ?: ""
+        etCreatedAt.text = itemFeed.createdAt ?: ""
+        etUpdatedAt.text = itemFeed.updatedAt ?: ""
 
         nuevaMediaUri = null
         esNuevoVideoEdicion = false
         ivEditarPreviewRef = ivPreview
-        vvEditarPreviewRef = vvPreview
+        tvEditarMultimediaHintRef = tvMultimediaHint
 
+        // Cargar multimedia actual si existe
         val pathMultimedia = itemFeed.multimedia
         if (!pathMultimedia.isNullOrEmpty()) {
-            val BASE_STORAGE_URL = "http://10.0.2.2:8000/storage/"
-            val urlCompleta = if (pathMultimedia.startsWith("http")) pathMultimedia else BASE_STORAGE_URL + pathMultimedia
-
-            val esVideo = urlCompleta.endsWith(".mp4", ignoreCase = true) ||
-                    urlCompleta.endsWith(".mov", ignoreCase = true) ||
-                    urlCompleta.endsWith(".mkv", ignoreCase = true) ||
-                    urlCompleta.endsWith(".avi", ignoreCase = true) ||
-                    urlCompleta.endsWith(".webm", ignoreCase = true)
-
-            if (esVideo) {
-                ivPreview.visibility = View.GONE
-                vvPreview.visibility = View.VISIBLE
-                vvPreview.setVideoPath(urlCompleta)
-                vvPreview.setOnPreparedListener { mp ->
-                    mp.isLooping = true
-                    vvPreview.start()
-                }
+            val urlCompleta = if (pathMultimedia.startsWith("http")) {
+                pathMultimedia
             } else {
-                vvPreview.visibility = View.GONE
-                ivPreview.visibility = View.VISIBLE
-                com.bumptech.glide.Glide.with(this).load(urlCompleta).into(ivPreview)
+                "http://10.0.2.2:8000/storage/${pathMultimedia.trimStart('/')}"
             }
+            ivPreview.visibility = View.VISIBLE
+            com.bumptech.glide.Glide.with(this)
+                .load(urlCompleta)
+                .centerCrop()
+                .into(ivPreview)
         } else {
             ivPreview.visibility = View.GONE
-            vvPreview.visibility = View.GONE
+            tvMultimediaHint.text = "Seleccionar imagen o video (opcional)"
         }
 
-        btnSeleccionarImagen.setOnClickListener {
+        // Manejo de fecha de publicación (published_at)
+        var fechaEdicionApi: String? = itemFeed.publishedAt
+        if (!fechaEdicionApi.isNullOrBlank() && fechaEdicionApi.length >= 16) {
+            val limpia = fechaEdicionApi.substring(0, 16).replace("T", " ")
+            val partes = limpia.split(" ")
+            val fechaPartes = partes[0].split("-")
+            if (fechaPartes.size == 3 && partes.size == 2) {
+                etPublishedAt.setText("${fechaPartes[2]}/${fechaPartes[1]}/${fechaPartes[0]} ${partes[1]}")
+            } else {
+                etPublishedAt.setText(limpia)
+            }
+        }
+
+        val abrirSelectorFechaEdicion = View.OnClickListener {
+            val cal = Calendar.getInstance()
+            DatePickerDialog(this, { _, year, month, dayOfMonth ->
+                TimePickerDialog(this, { _, hourOfDay, minute ->
+                    fechaEdicionApi = String.format(
+                        Locale.US,
+                        "%04d-%02d-%02d %02d:%02d:00",
+                        year, month + 1, dayOfMonth, hourOfDay, minute
+                    )
+                    etPublishedAt.setText(
+                        String.format(Locale.US, "%02d/%02d/%04d %02d:%02d", dayOfMonth, month + 1, year, hourOfDay, minute)
+                    )
+                }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }
+
+        etPublishedAt.setOnClickListener(abrirSelectorFechaEdicion)
+        tilPublishedAt.setEndIconOnClickListener(abrirSelectorFechaEdicion)
+
+        btnSelectMultimedia.setOnClickListener {
             selectorEdicionLauncher.launch("*/*")
         }
 
-        val builder = AlertDialog.Builder(this)
-        builder.setView(dialogView)
-        val dialog = builder.create()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        // Diálogo a pantalla completa para que el encabezado superior se vea como Activity nativa
+        val dialog = android.app.Dialog(
+            this,
+            com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar
+        )
+        dialog.setContentView(dialogView)
+        dialog.window?.setLayout(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        )
 
         btnCancelar.setOnClickListener {
-            vvPreview.stopPlayback()
             dialog.dismiss()
         }
 
@@ -484,7 +533,7 @@ class MainActivity : AppCompatActivity() {
             val token = obtenerToken()
 
             if (nuevoTitulo.isEmpty() || nuevoContenido.isEmpty()) {
-                Toast.makeText(this, "Completa ambos campos", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Completa el título y el contenido", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -493,14 +542,19 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            btnGuardar.isEnabled = false
+            btnGuardar.text = "Guardando..."
+
             val methodBody = "PUT".toRequestBody("text/plain".toMediaTypeOrNull())
             val tituloBody = nuevoTitulo.toRequestBody("text/plain".toMediaTypeOrNull())
             val contenidoBody = nuevoContenido.toRequestBody("text/plain".toMediaTypeOrNull())
+            val publishedAtBody = fechaEdicionApi?.toRequestBody("text/plain".toMediaTypeOrNull())
 
             var multimediaPart: MultipartBody.Part? = null
             if (nuevaMediaUri != null) {
                 try {
-                    val mimeType = contentResolver.getType(nuevaMediaUri!!) ?: if (esNuevoVideoEdicion) "video/mp4" else "image/jpeg"
+                    val mimeType = contentResolver.getType(nuevaMediaUri!!)
+                        ?: if (esNuevoVideoEdicion) "video/mp4" else "image/jpeg"
                     val nombreArchivo = if (esNuevoVideoEdicion) "edit_temp_video.mp4" else "edit_temp_image.jpg"
 
                     val file = File(cacheDir, nombreArchivo)
@@ -517,25 +571,29 @@ class MainActivity : AppCompatActivity() {
             }
 
             RetrofitClient.instance.editarPublicacion(
-                "Bearer $token",
-                itemFeed.idPublicacion,
-                methodBody,
-                tituloBody,
-                contenidoBody,
-                multimediaPart
+                token = "Bearer $token",
+                idPublicacion = itemFeed.idPublicacion,
+                method = methodBody,
+                titulo = tituloBody,
+                contenido = contenidoBody,
+                multimedia = multimediaPart,
+                publishedAt = publishedAtBody
             ).enqueue(object : Callback<JsonObject> {
                 override fun onResponse(call: Call<JsonObject>, response: Response<JsonObject>) {
                     if (response.isSuccessful) {
-                        Toast.makeText(this@MainActivity, "Actualizado correctamente", Toast.LENGTH_SHORT).show()
-                        vvPreview.stopPlayback()
+                        Toast.makeText(this@MainActivity, "Publicación actualizada", Toast.LENGTH_SHORT).show()
                         dialog.dismiss()
                         cargarFeedUnificado()
                     } else {
-                        Toast.makeText(this@MainActivity, "Error al actualizar", Toast.LENGTH_SHORT).show()
+                        btnGuardar.isEnabled = true
+                        btnGuardar.text = "Guardar cambios"
+                        Toast.makeText(this@MainActivity, "Error al actualizar (${response.code()})", Toast.LENGTH_SHORT).show()
                     }
                 }
 
                 override fun onFailure(call: Call<JsonObject>, t: Throwable) {
+                    btnGuardar.isEnabled = true
+                    btnGuardar.text = "Guardar cambios"
                     Toast.makeText(this@MainActivity, "Error de red: ${t.message}", Toast.LENGTH_SHORT).show()
                 }
             })
@@ -544,21 +602,83 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun mostrarDialogoEliminarPublicacion(idPublicacion: Int) {
-        val builder = AlertDialog.Builder(this)
-        builder.setTitle("Eliminar publicación")
-        builder.setMessage("¿Estás seguro de que quieres borrar esta publicación? Esta acción no se puede deshacer.")
+    private fun mostrarDialogoEliminarPublicacion(itemFeed: FeedItem) {
+        val idPublicacion = itemFeed.idPublicacion
+        if (idPublicacion == null) {
+            Toast.makeText(this, "Error: ID de publicación no encontrado", Toast.LENGTH_SHORT).show()
+            return
+        }
 
-        builder.setPositiveButton("Eliminar") { dialog, _ ->
+        val dialogView = layoutInflater.inflate(R.layout.activity_delete_company_publication, null)
+
+        val tvHeader = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationHeader)
+        val tvTitulo = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationTitle)
+        val tvContenido = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationContent)
+        val ivMedia = dialogView.findViewById<ImageView>(R.id.ivDeleteCompanyPublicationMedia)
+        val tvFecha = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationDate)
+        val tvIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationId)
+        val tvUserIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteCompanyPublicationUserId)
+        val btnCancelar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelDeleteCompanyPublication)
+        val btnConfirmar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnConfirmDeleteCompanyPublication)
+
+        val esEmpresa = itemFeed.usuario?.empresa != null
+        tvHeader.text = if (esEmpresa) "Eliminar publicación corporativa" else "Eliminar publicación"
+
+        tvTitulo.text = itemFeed.titulo?.takeIf { it.isNotBlank() } ?: "Sin título"
+        tvContenido.text = itemFeed.contenido ?: ""
+        tvIdOculto.text = idPublicacion.toString()
+        tvUserIdOculto.text = (itemFeed.idUsuario ?: "").toString()
+
+        val fechaRaw = itemFeed.publishedAt ?: itemFeed.createdAt ?: itemFeed.updatedAt ?: ""
+        tvFecha.text = if (fechaRaw.length >= 10) {
+            val partes = fechaRaw.substring(0, 10).split("-")
+            if (partes.size == 3) "Publicado el ${partes[2]}/${partes[1]}/${partes[0]}" else "Publicado el $fechaRaw"
+        } else {
+            "Publicado recientemente"
+        }
+
+        val pathMultimedia = itemFeed.multimedia
+        if (!pathMultimedia.isNullOrEmpty()) {
+            val urlCompleta = if (pathMultimedia.startsWith("http")) {
+                pathMultimedia
+            } else {
+                "http://10.0.2.2:8000/storage/${pathMultimedia.trimStart('/')}"
+            }
+
+            val esVideo = urlCompleta.endsWith(".mp4", true) ||
+                    urlCompleta.endsWith(".mov", true) ||
+                    urlCompleta.endsWith(".mkv", true) ||
+                    urlCompleta.endsWith(".avi", true)
+
+            if (!esVideo) {
+                ivMedia.visibility = View.VISIBLE
+                com.bumptech.glide.Glide.with(this)
+                    .load(urlCompleta)
+                    .centerCrop()
+                    .into(ivMedia)
+            } else {
+                ivMedia.visibility = View.GONE
+            }
+        } else {
+            ivMedia.visibility = View.GONE
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        btnCancelar.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirmar.setOnClickListener {
+            btnConfirmar.isEnabled = false
+            btnConfirmar.text = "Eliminando..."
             eliminarPublicacionServer(idPublicacion)
             dialog.dismiss()
         }
 
-        builder.setNegativeButton("Cancelar") { dialog, _ ->
-            dialog.dismiss()
-        }
-
-        val dialog = builder.create()
         dialog.show()
     }
 
@@ -578,24 +698,122 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // --- MÉTODOS PARA ELIMINAR VACANTE ---
+    // --- MÉTODOS PARA GESTIONAR / ELIMINAR VACANTE ---
 
-    private fun mostrarDialogoEliminarVacante(idVacante: Int) {
-        val builder = AlertDialog.Builder(this)
-        builder.setTitle("Eliminar vacante")
-        builder.setMessage("¿Estás seguro de que quieres borrar esta oferta de trabajo? Esta acción no se puede deshacer.")
+    private fun mostrarDialogoEliminarVacante(itemFeed: FeedItem) {
+        val idVacante = itemFeed.idVacante
+        if (idVacante == null) {
+            Toast.makeText(this, "Error: ID de vacante no encontrado", Toast.LENGTH_SHORT).show()
+            return
+        }
 
-        builder.setPositiveButton("Eliminar") { dialog, _ ->
+        // Verifica que el nombre coincida con el archivo XML en app/src/main/res/layout/
+        val dialogView = layoutInflater.inflate(R.layout.activity_delete_employment_offer, null)
+
+        val tvTitulo = dialogView.findViewById<TextView>(R.id.tvEmploymentOfferDeleteTitle)
+        val tvDescripcion = dialogView.findViewById<TextView>(R.id.tvEmploymentOfferDeleteDescription)
+        val tvDetalles = dialogView.findViewById<TextView>(R.id.tvEmploymentOfferDeleteDetails)
+        val ivPreview = dialogView.findViewById<ImageView>(R.id.ivEmploymentOfferDeletePreview)
+        val btnCerrarVacante = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCloseEmploymentOffer)
+        val btnEliminarDefinitivo = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDeleteEmploymentOffer)
+        val btnCancelar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelDeleteEmploymentOffer)
+        val tvIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteEmploymentOfferId)
+        val tvCompanyIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteEmploymentOfferCompanyId)
+
+        // Llenar título, descripción e IDs ocultos
+        tvTitulo.text = itemFeed.puesto?.takeIf { it.isNotBlank() }
+            ?: itemFeed.titulo?.takeIf { it.isNotBlank() }
+                    ?: "Vacante sin título"
+        tvDescripcion.text = itemFeed.contenido?.takeIf { it.isNotBlank() }
+            ?: itemFeed.descripcion
+                    ?: ""
+        tvIdOculto.text = idVacante.toString()
+        tvCompanyIdOculto.text = (itemFeed.idUsuario ?: "").toString()
+
+        // Formatear detalles: Modalidad · Rango salarial
+        val modalidad = itemFeed.modalidadObj?.nombre ?: itemFeed.modalidadTexto ?: ""
+        val min = itemFeed.sueldoMin?.trim()?.toBigDecimalOrNull()
+        val max = itemFeed.sueldoMax?.trim()?.toBigDecimalOrNull()
+        val formatoMoneda = java.text.NumberFormat.getNumberInstance(Locale("es", "MX")).apply {
+            maximumFractionDigits = 0
+        }
+
+        val textoSueldo = when {
+            min != null && max != null -> "\$${formatoMoneda.format(min)}–\$${formatoMoneda.format(max)}"
+            min != null -> "Desde \$${formatoMoneda.format(min)}"
+            max != null -> "Hasta \$${formatoMoneda.format(max)}"
+            !itemFeed.salario.isNullOrBlank() -> itemFeed.salario
+            else -> ""
+        }
+
+        tvDetalles.text = when {
+            modalidad.isNotBlank() && textoSueldo.isNotBlank() -> "$modalidad · $textoSueldo"
+            modalidad.isNotBlank() -> modalidad
+            textoSueldo.isNotBlank() -> textoSueldo
+            else -> "Detalles de la oferta"
+        }
+
+        // Vista previa de imagen (si existe y no es video)
+        val pathMultimedia = itemFeed.multimedia
+        if (!pathMultimedia.isNullOrEmpty()) {
+            val urlCompleta = if (pathMultimedia.startsWith("http")) {
+                pathMultimedia
+            } else {
+                "http://10.0.2.2:8000/storage/${pathMultimedia.trimStart('/')}"
+            }
+            val esVideo = urlCompleta.endsWith(".mp4", true) ||
+                    urlCompleta.endsWith(".mov", true) ||
+                    urlCompleta.endsWith(".mkv", true) ||
+                    urlCompleta.endsWith(".avi", true)
+
+            if (!esVideo) {
+                ivPreview.visibility = View.VISIBLE
+                com.bumptech.glide.Glide.with(this)
+                    .load(urlCompleta)
+                    .centerCrop()
+                    .into(ivPreview)
+            } else {
+                ivPreview.visibility = View.GONE
+            }
+        } else {
+            ivPreview.visibility = View.GONE
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Acción 1: Cerrar vacante
+        btnCerrarVacante.setOnClickListener {
+            btnCerrarVacante.isEnabled = false
+            btnCerrarVacante.text = "Cerrando..."
+            cerrarVacanteServer(idVacante)
+            dialog.dismiss()
+        }
+
+        // Acción 2: Eliminar definitivamente
+        btnEliminarDefinitivo.setOnClickListener {
+            btnEliminarDefinitivo.isEnabled = false
+            btnEliminarDefinitivo.text = "Eliminando..."
             eliminarVacanteServer(idVacante)
             dialog.dismiss()
         }
 
-        builder.setNegativeButton("Cancelar") { dialog, _ ->
+        // Acción 3: Cancelar
+        btnCancelar.setOnClickListener {
             dialog.dismiss()
         }
 
-        val dialog = builder.create()
         dialog.show()
+    }
+
+    private fun cerrarVacanteServer(idVacante: Int) {
+        Toast.makeText(
+            this@MainActivity,
+            "La opción para cerrar vacantes estará disponible próximamente",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun eliminarVacanteServer(idVacante: Int) {
