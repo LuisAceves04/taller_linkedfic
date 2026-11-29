@@ -63,6 +63,16 @@
             android:name=".NotificacionesActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+        <activity
+            android:name=".BuscadorAlumnosActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar" />
+        <activity
+            android:name=".BuscadorVacantesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PostulantesVacanteActivity"
+            android:exported="false" />
 
     </application>
 

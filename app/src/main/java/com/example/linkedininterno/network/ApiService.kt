@@ -2,15 +2,16 @@ package com.example.linkedininterno.network
 
 import com.example.linkedininterno.PeticionEnviarMensaje
 import com.example.linkedininterno.RespuestaCarreras
-import com.example.linkedininterno.RespuestaPerfil
 import com.example.linkedininterno.RespuestaConversaciones
 import com.example.linkedininterno.RespuestaEnviarMensaje
 import com.example.linkedininterno.RespuestaFeed
 import com.example.linkedininterno.RespuestaHabilidades
 import com.example.linkedininterno.RespuestaIndustrias
 import com.example.linkedininterno.RespuestaMensajes
+import com.example.linkedininterno.RespuestaPerfil
 import com.example.linkedininterno.RespuestaPublicaciones
 import com.example.linkedininterno.RespuestaUsuariosBuscados
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -24,15 +25,11 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
-
-data class EditPublicacionRequest(
-    val titulo: String,
-    val contenido: String
-)
 
 interface ApiService {
 
@@ -62,13 +59,18 @@ interface ApiService {
     @GET("carreras")
     fun obtenerCarreras(): Call<RespuestaCarreras>
 
+    @GET("carreras")
+    fun obtenerCarrerasRaw(): Call<JsonElement>
+
     @GET("perfil")
     fun obtenerPerfil(
         @Header("Authorization") token: String
     ): Call<RespuestaPerfil>
 
     @GET("perfil")
-    fun obtenerPerfilJson(@Header("Authorization") token: String): Call<JsonObject>
+    fun obtenerPerfilJson(
+        @Header("Authorization") token: String
+    ): Call<JsonObject>
 
     @Multipart
     @POST("perfil")
@@ -92,7 +94,9 @@ interface ApiService {
     ): Call<RespuestaPublicaciones>
 
     @GET("publicaciones")
-    fun obtenerPublicacionesRaw(@Header("Authorization") token: String): Call<com.google.gson.JsonElement>
+    fun obtenerPublicacionesRaw(
+        @Header("Authorization") token: String
+    ): Call<JsonElement>
 
     @Multipart
     @POST("publicaciones")
@@ -125,6 +129,9 @@ interface ApiService {
 
     @GET("habilidades")
     fun obtenerHabilidades(): Call<RespuestaHabilidades>
+
+    @GET("niveles")
+    fun obtenerNiveles(): Call<JsonElement>
 
     @DELETE("alumnos/habilidades/{id_alumno_habilidad}")
     fun eliminarHabilidad(
@@ -213,51 +220,96 @@ interface ApiService {
     @POST("vacantes")
     fun crearVacanteConMultimedia(
         @Header("Authorization") token: String,
-        @Part("puesto") puesto: okhttp3.RequestBody,
-        @Part("contenido") contenido: okhttp3.RequestBody,
-        @Part("idModalidad") idModalidad: okhttp3.RequestBody,
-        @Part("sueldo_min") sueldoMin: okhttp3.RequestBody?,
-        @Part("sueldo_max") sueldoMax: okhttp3.RequestBody?,
-        @Part multimedia: okhttp3.MultipartBody.Part?
-    ): Call<com.google.gson.JsonObject>
+        @Part("puesto") puesto: RequestBody,
+        @Part("contenido") contenido: RequestBody,
+        @Part("idModalidad") idModalidad: RequestBody,
+        @Part("sueldo_min") sueldoMin: RequestBody?,
+        @Part("sueldo_max") sueldoMax: RequestBody?,
+        @Part multimedia: MultipartBody.Part?
+    ): Call<JsonObject>
 
     @GET("modalidades")
-    fun obtenerModalidades(): retrofit2.Call<com.google.gson.JsonElement>
-
-    @POST("vacantes/{id}/cerrar")
-    fun cerrarVacante(
-        @Header("Authorization") token: String,
-        @Path("id") idVacante: Int
-    ): Call<com.google.gson.JsonObject>
+    fun obtenerModalidades(): Call<JsonElement>
 
     @DELETE("vacantes/{id}")
     fun eliminarVacante(
         @Header("Authorization") token: String,
         @Path("id") idVacante: Int
-    ): Call<com.google.gson.JsonObject>
+    ): Call<JsonObject>
 
     @Multipart
     @POST("vacantes/{id}")
     fun editarVacante(
         @Header("Authorization") token: String,
         @Path("id") idVacante: Int,
-        @Part("_method") method: okhttp3.RequestBody,
-        @Part("puesto") puesto: okhttp3.RequestBody,
-        @Part("contenido") contenido: okhttp3.RequestBody,
-        @Part("idModalidad") idModalidad: okhttp3.RequestBody,
-        @Part("sueldo_min") sueldoMin: okhttp3.RequestBody?,
-        @Part("sueldo_max") sueldoMax: okhttp3.RequestBody?,
-        @Part multimedia: okhttp3.MultipartBody.Part?
-    ): retrofit2.Call<com.google.gson.JsonObject>
+        @Part("_method") method: RequestBody,
+        @Part("puesto") puesto: RequestBody,
+        @Part("contenido") contenido: RequestBody,
+        @Part("idModalidad") idModalidad: RequestBody,
+        @Part("sueldo_min") sueldoMin: RequestBody?,
+        @Part("sueldo_max") sueldoMax: RequestBody?,
+        @Part multimedia: MultipartBody.Part?
+    ): Call<JsonObject>
 
     @POST("alumnos/{id}/interes")
     fun mostrarInteres(
         @Header("Authorization") token: String,
         @Path("id") idAlumno: Int
-    ): retrofit2.Call<com.google.gson.JsonObject>
+    ): Call<JsonObject>
 
     @GET("notificaciones")
     fun obtenerNotificaciones(
         @Header("Authorization") token: String
-    ): Call<com.google.gson.JsonElement>
+    ): Call<JsonElement>
+
+    @GET("alumnos")
+    fun buscarAlumnos(
+        @Header("Authorization") token: String,
+        @Query("q") query: String?,
+        @Query("idCarrera") idCarrera: Int?,
+        @Query("semestre") semestre: Int?,
+        @Query("tiene_curriculum") tieneCurriculum: Int?,
+        @Query("habilidades") habilidades: String? = null
+    ): Call<JsonObject>
+
+    @GET("vacantes")
+    fun buscarVacantes(
+        @Header("Authorization") token: String,
+        @Query("q") query: String?,
+        @Query("idModalidad") idModalidad: Int?,
+        @Query("sueldo_min") sueldoMin: Double?,
+        @Query("sueldo_max") sueldoMax: Double?,
+        @Query("page") page: Int? = 1
+    ): Call<JsonObject>
+
+    @FormUrlEncoded
+    @POST("postulaciones")
+    fun postularseAVacante(
+        @Header("Authorization") token: String,
+        @Field("idVacante") idVacante: Int,
+        @Field("mensaje") mensaje: String
+    ): Call<JsonObject>
+
+    @GET("postulaciones/alumno")
+    fun obtenerPostulacionesAlumno(
+        @Header("Authorization") token: String
+    ): Call<JsonElement>
+
+    @GET("vacantes/{idVacante}/postulaciones")
+    fun obtenerPostulacionesVacante(
+        @Header("Authorization") token: String,
+        @Path("idVacante") idVacante: Int,
+        @Query("page") page: Int? = 1
+    ): Call<JsonObject>
+
+    @GET("estados-postulaciones")
+    fun obtenerEstadosPostulacion(): Call<JsonElement>
+
+    @Headers("Accept: application/json")
+    @PATCH("postulaciones/{idPostulacion}/estado")
+    fun actualizarEstadoPostulacion(
+        @Header("Authorization") token: String,
+        @Path("idPostulacion") idPostulacion: Int,
+        @Body body: JsonObject
+    ): Call<JsonObject>
 }

@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.linkedininterno.network.RetrofitClient
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.gson.JsonObject
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -35,6 +36,7 @@ import retrofit2.Callback
 import retrofit2.Response
 import java.io.File
 import java.io.FileOutputStream
+import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 
@@ -52,6 +54,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var vvPreviewVideo: VideoView
     private lateinit var btnPublicar: Button
     private lateinit var btnCrearVacante: Button
+    private lateinit var btnBuscarCandidatos: MaterialButton
+    private lateinit var btnBuscarVacantes: MaterialButton
 
     private lateinit var tvFechaProgramada: TextView
     private lateinit var btnLimpiarFecha: ImageButton
@@ -130,6 +134,7 @@ class MainActivity : AppCompatActivity() {
 
         val btnProfile = findViewById<ImageButton>(R.id.btnGoToProfile)
         val btnLogout = findViewById<ImageButton>(R.id.btnLogout)
+        val layoutAcciones = findViewById<View>(R.id.layoutCompanyActions)
         etTituloPost = findViewById(R.id.etTituloPost)
         etContenidoPost = findViewById(R.id.etContenidoPost)
         btnSeleccionarImagen = findViewById(R.id.btnSeleccionarImagen)
@@ -138,6 +143,8 @@ class MainActivity : AppCompatActivity() {
         vvPreviewVideo = findViewById(R.id.vvPreviewVideo)
         btnPublicar = findViewById(R.id.btnPublicar)
         btnCrearVacante = findViewById(R.id.btnCrearVacante)
+        btnBuscarCandidatos = findViewById(R.id.btnBuscarCandidatos)
+        btnBuscarVacantes = findViewById(R.id.btnBuscarVacantes)
         rvPublicaciones = findViewById(R.id.rvPublicaciones)
         tvFechaProgramada = findViewById(R.id.tvFechaProgramada)
         btnLimpiarFecha = findViewById(R.id.btnLimpiarFecha)
@@ -145,14 +152,30 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("SesionUsuario", MODE_PRIVATE)
         val idRol = prefs.getInt("ID_ROL", prefs.getInt("idRol", 1))
 
-        if (idRol == 2) {
-            btnCrearVacante.visibility = View.VISIBLE
-        } else {
-            btnCrearVacante.visibility = View.GONE
-        }
+        // Mostrar tarjeta de accesos rápidos para Alumnos (1), Empresas (2) y Administradores (3)
+        layoutAcciones.visibility = if (idRol in listOf(1, 2, 3)) View.VISIBLE else View.GONE
+
+        // Solo empresas (rol 2) pueden crear vacantes
+        btnCrearVacante.visibility = if (idRol == 2) View.VISIBLE else View.GONE
+
+        // Empresas (rol 2) y Administradores (rol 3) pueden buscar y filtrar candidatos
+        btnBuscarCandidatos.visibility = if (idRol == 2 || idRol == 3) View.VISIBLE else View.GONE
+
+        // Alumnos (rol 1) y Administradores (rol 3) pueden buscar y filtrar vacantes
+        btnBuscarVacantes.visibility = if (idRol == 1 || idRol == 3) View.VISIBLE else View.GONE
 
         btnCrearVacante.setOnClickListener {
             val intent = Intent(this, CrearVacanteActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnBuscarCandidatos.setOnClickListener {
+            val intent = Intent(this, BuscadorAlumnosActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnBuscarVacantes.setOnClickListener {
+            val intent = Intent(this, BuscadorVacantesActivity::class.java)
             startActivity(intent)
         }
 
@@ -182,7 +205,18 @@ class MainActivity : AppCompatActivity() {
                 mostrarDialogoEliminarVacante(item)
             },
             onPerfilClick = { idUsuario -> abrirPerfilUsuario(idUsuario) },
-            onVerVacanteClick = { item -> Toast.makeText(this, "Ver detalles vacante: ${item.titulo}", Toast.LENGTH_SHORT).show() }
+            onVerVacanteClick = { item -> mostrarDetalleVacanteFeed(item) },
+            onVerPostulacionesClick = { item ->
+                if (item.idVacante != null) {
+                    val intent = Intent(this, PostulantesVacanteActivity::class.java).apply {
+                        putExtra("ID_VACANTE", item.idVacante)
+                        putExtra("TITULO_VACANTE", item.puesto ?: item.titulo ?: "Postulantes")
+                    }
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this, "Error: ID de vacante no encontrado", Toast.LENGTH_SHORT).show()
+                }
+            }
         )
         rvPublicaciones.adapter = adapter
 
@@ -239,6 +273,54 @@ class MainActivity : AppCompatActivity() {
             putExtra("ID_USUARIO", idUsuario)
         }
         startActivity(intent)
+    }
+
+    private fun mostrarDetalleVacanteFeed(vacante: FeedItem) {
+        val empresa = vacante.usuario?.empresa?.nombreEmpresa ?: "Empresa"
+        val modalidad = vacante.modalidadObj?.nombre ?: vacante.modalidadTexto ?: "No especificada"
+        val tituloVacante = vacante.puesto?.takeIf { it.isNotBlank() }
+            ?: vacante.titulo?.takeIf { it.isNotBlank() }
+            ?: "Detalle de vacante"
+
+        val minimo = vacante.sueldoMin?.trim()?.toBigDecimalOrNull()
+        val maximo = vacante.sueldoMax?.trim()?.toBigDecimalOrNull()
+        val formato = NumberFormat.getNumberInstance(Locale("es", "MX"))
+
+        val salarioTexto = when {
+            minimo != null && maximo != null -> "\$${formato.format(minimo)} - \$${formato.format(maximo)} MXN"
+            minimo != null -> "Desde \$${formato.format(minimo)} MXN"
+            maximo != null -> "Hasta \$${formato.format(maximo)} MXN"
+            !vacante.salario.isNullOrBlank() -> vacante.salario
+            else -> "No especificado"
+        }
+
+        val mensaje = buildString {
+            appendLine("Empresa: $empresa")
+            appendLine("Modalidad: $modalidad")
+            appendLine("Sueldo: $salarioTexto")
+            appendLine()
+            append(vacante.contenido ?: vacante.descripcion ?: "Sin descripción adicional.")
+        }
+
+        val prefs = getSharedPreferences("SesionUsuario", MODE_PRIVATE)
+        val idRol = prefs.getInt("ID_ROL", prefs.getInt("idRol", 1))
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(tituloVacante)
+            .setMessage(mensaje)
+            .setPositiveButton("Cerrar", null)
+
+        if (idRol == 1 && vacante.idVacante != null) {
+            builder.setNeutralButton("Postularse") { _, _ ->
+                PostulacionHelper.mostrarDialogoPostulacion(
+                    context = this,
+                    idVacante = vacante.idVacante,
+                    tituloVacante = tituloVacante
+                )
+            }
+        }
+
+        builder.show()
     }
 
     private fun mostrarSelectorFechaHora() {
@@ -415,11 +497,8 @@ class MainActivity : AppCompatActivity() {
     private fun mostrarDialogoEditarPublicacion(itemFeed: FeedItem) {
         val dialogView = layoutInflater.inflate(R.layout.activity_edit_company_publication, null)
 
-        // Encabezados
         val tvHeaderTitle = dialogView.findViewById<TextView>(R.id.tvCompanyPublicationEditHeaderTitle)
         val tvIntro = dialogView.findViewById<TextView>(R.id.tvEditCompanyPublicationIntro)
-
-        // Campos del formulario
         val etTitulo = dialogView.findViewById<TextInputEditText>(R.id.etTituloPublicacion)
         val etContenido = dialogView.findViewById<TextInputEditText>(R.id.etContenidoPublicacion)
         val ivPreview = dialogView.findViewById<ImageView>(R.id.ivCompanyPublicationPreview)
@@ -427,24 +506,19 @@ class MainActivity : AppCompatActivity() {
         val btnSelectMultimedia = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSelectMultimedia)
         val tilPublishedAt = dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilPublishedAt)
         val etPublishedAt = dialogView.findViewById<TextInputEditText>(R.id.etPublishedAt)
-
-        // Botones de acción
         val btnCancelar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelEditCompanyPublication)
         val btnGuardar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSaveCompanyPublicationChanges)
 
-        // Metadatos ocultos del layout
         val etIdPublicacion = dialogView.findViewById<TextView>(R.id.etIdPublicacion)
         val etIdUsuario = dialogView.findViewById<TextView>(R.id.etIdUsuario)
         val etMultimediaPublicacion = dialogView.findViewById<TextView>(R.id.etMultimediaPublicacion)
         val etCreatedAt = dialogView.findViewById<TextView>(R.id.etCreatedAt)
         val etUpdatedAt = dialogView.findViewById<TextView>(R.id.etUpdatedAt)
 
-        // Adaptar título si es empresa o alumno
         val esEmpresa = itemFeed.usuario?.empresa != null
         tvHeaderTitle.text = if (esEmpresa) "Editar publicación corporativa" else "Editar publicación"
         tvIntro.text = if (esEmpresa) "Actualiza la publicación de tu organización" else "Actualiza tu publicación"
 
-        // Llenar valores actuales
         etTitulo.setText(itemFeed.titulo ?: "")
         etContenido.setText(itemFeed.contenido ?: "")
         etIdPublicacion.text = (itemFeed.idPublicacion ?: "").toString()
@@ -458,7 +532,6 @@ class MainActivity : AppCompatActivity() {
         ivEditarPreviewRef = ivPreview
         tvEditarMultimediaHintRef = tvMultimediaHint
 
-        // Cargar multimedia actual si existe
         val pathMultimedia = itemFeed.multimedia
         if (!pathMultimedia.isNullOrEmpty()) {
             val urlCompleta = if (pathMultimedia.startsWith("http")) {
@@ -476,7 +549,6 @@ class MainActivity : AppCompatActivity() {
             tvMultimediaHint.text = "Seleccionar imagen o video (opcional)"
         }
 
-        // Manejo de fecha de publicación (published_at)
         var fechaEdicionApi: String? = itemFeed.publishedAt
         if (!fechaEdicionApi.isNullOrBlank() && fechaEdicionApi.length >= 16) {
             val limpia = fechaEdicionApi.substring(0, 16).replace("T", " ")
@@ -512,7 +584,6 @@ class MainActivity : AppCompatActivity() {
             selectorEdicionLauncher.launch("*/*")
         }
 
-        // Diálogo a pantalla completa para que el encabezado superior se vea como Activity nativa
         val dialog = android.app.Dialog(
             this,
             com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar
@@ -698,8 +769,6 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // --- MÉTODOS PARA GESTIONAR / ELIMINAR VACANTE ---
-
     private fun mostrarDialogoEliminarVacante(itemFeed: FeedItem) {
         val idVacante = itemFeed.idVacante
         if (idVacante == null) {
@@ -707,7 +776,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // Verifica que el nombre coincida con el archivo XML en app/src/main/res/layout/
         val dialogView = layoutInflater.inflate(R.layout.activity_delete_employment_offer, null)
 
         val tvTitulo = dialogView.findViewById<TextView>(R.id.tvEmploymentOfferDeleteTitle)
@@ -720,7 +788,6 @@ class MainActivity : AppCompatActivity() {
         val tvIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteEmploymentOfferId)
         val tvCompanyIdOculto = dialogView.findViewById<TextView>(R.id.tvDeleteEmploymentOfferCompanyId)
 
-        // Llenar título, descripción e IDs ocultos
         tvTitulo.text = itemFeed.puesto?.takeIf { it.isNotBlank() }
             ?: itemFeed.titulo?.takeIf { it.isNotBlank() }
                     ?: "Vacante sin título"
@@ -730,11 +797,10 @@ class MainActivity : AppCompatActivity() {
         tvIdOculto.text = idVacante.toString()
         tvCompanyIdOculto.text = (itemFeed.idUsuario ?: "").toString()
 
-        // Formatear detalles: Modalidad · Rango salarial
         val modalidad = itemFeed.modalidadObj?.nombre ?: itemFeed.modalidadTexto ?: ""
         val min = itemFeed.sueldoMin?.trim()?.toBigDecimalOrNull()
         val max = itemFeed.sueldoMax?.trim()?.toBigDecimalOrNull()
-        val formatoMoneda = java.text.NumberFormat.getNumberInstance(Locale("es", "MX")).apply {
+        val formatoMoneda = NumberFormat.getNumberInstance(Locale("es", "MX")).apply {
             maximumFractionDigits = 0
         }
 
@@ -753,7 +819,6 @@ class MainActivity : AppCompatActivity() {
             else -> "Detalles de la oferta"
         }
 
-        // Vista previa de imagen (si existe y no es video)
         val pathMultimedia = itemFeed.multimedia
         if (!pathMultimedia.isNullOrEmpty()) {
             val urlCompleta = if (pathMultimedia.startsWith("http")) {
@@ -784,7 +849,6 @@ class MainActivity : AppCompatActivity() {
             .create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Acción 1: Cerrar vacante
         btnCerrarVacante.setOnClickListener {
             btnCerrarVacante.isEnabled = false
             btnCerrarVacante.text = "Cerrando..."
@@ -792,7 +856,6 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
         }
 
-        // Acción 2: Eliminar definitivamente
         btnEliminarDefinitivo.setOnClickListener {
             btnEliminarDefinitivo.isEnabled = false
             btnEliminarDefinitivo.text = "Eliminando..."
@@ -800,7 +863,6 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
         }
 
-        // Acción 3: Cancelar
         btnCancelar.setOnClickListener {
             dialog.dismiss()
         }

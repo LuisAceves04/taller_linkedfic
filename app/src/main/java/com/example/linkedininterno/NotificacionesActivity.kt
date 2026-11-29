@@ -1,6 +1,7 @@
 package com.example.linkedininterno
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.Toast
@@ -9,6 +10,8 @@ import androidx.appcompat.widget.Toolbar
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.linkedininterno.network.RetrofitClient
+import com.google.gson.Gson
+import com.google.gson.JsonElement
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -51,8 +54,8 @@ class NotificacionesActivity : AppCompatActivity() {
             return
         }
 
-        RetrofitClient.instance.obtenerNotificaciones("Bearer $token").enqueue(object : Callback<com.google.gson.JsonElement> {
-            override fun onResponse(call: Call<com.google.gson.JsonElement>, response: Response<com.google.gson.JsonElement>) {
+        RetrofitClient.instance.obtenerNotificaciones("Bearer $token").enqueue(object : Callback<JsonElement> {
+            override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
                 if (response.isSuccessful && response.body() != null) {
                     try {
                         val element = response.body()!!
@@ -66,17 +69,26 @@ class NotificacionesActivity : AppCompatActivity() {
                         }
 
                         if (jsonArray != null) {
-                            val gson = com.google.gson.Gson()
+                            val gson = Gson()
                             jsonArray.forEach { jsonElement ->
                                 try {
                                     val notif = gson.fromJson(jsonElement, Notificacion::class.java)
                                     if (notif != null) listaNotificaciones.add(notif)
-                                } catch (e: Exception) {
+                                } catch (_: Exception) {
                                 }
                             }
                         }
 
-                        val adapter = NotificacionesAdapter(listaNotificaciones)
+                        val adapter = NotificacionesAdapter(listaNotificaciones) { notif ->
+                            val idVacante = notif.data?.idVacante
+                            if (notif.tipo == "nueva_postulacion" && idVacante != null) {
+                                val intent = Intent(this@NotificacionesActivity, PostulantesVacanteActivity::class.java).apply {
+                                    putExtra("ID_VACANTE", idVacante)
+                                    putExtra("TITULO_VACANTE", notif.titulo ?: "Postulantes de vacante")
+                                }
+                                startActivity(intent)
+                            }
+                        }
                         rvNotificaciones.adapter = adapter
 
                     } catch (e: Exception) {
@@ -87,7 +99,7 @@ class NotificacionesActivity : AppCompatActivity() {
                 }
             }
 
-            override fun onFailure(call: Call<com.google.gson.JsonElement>, t: Throwable) {
+            override fun onFailure(call: Call<JsonElement>, t: Throwable) {
                 Toast.makeText(this@NotificacionesActivity, "Error de red: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })

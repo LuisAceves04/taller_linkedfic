@@ -8,6 +8,12 @@ data class Usuario(
     @SerializedName(value = "telefono") val telefono: String?,
     @SerializedName(value = "sobreMi", alternate = ["sobre_mi"]) val sobreMi: String?,
     @SerializedName(value = "avatar") val avatar: String?,
+
+    @SerializedName("nombre") val nombrePlano: String?,
+    @SerializedName("apellidoPaterno") val apellidoPaternoPlano: String?,
+    @SerializedName("apellidoMaterno") val apellidoMaternoPlano: String?,
+    @SerializedName("semestre") val semestrePlano: Int?,
+
     @SerializedName(value = "alumno") val alumno: Alumno?,
     @SerializedName(value = "empresa") val empresa: Empresa? = null
 )

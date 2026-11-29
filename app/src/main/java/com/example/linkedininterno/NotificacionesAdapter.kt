@@ -8,8 +8,10 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 
-class NotificacionesAdapter(private val listaNotificaciones: List<Notificacion>) :
-    RecyclerView.Adapter<NotificacionesAdapter.NotificacionViewHolder>() {
+class NotificacionesAdapter(
+    private val listaNotificaciones: List<Notificacion>,
+    private val onNotificacionClick: (Notificacion) -> Unit
+) : RecyclerView.Adapter<NotificacionesAdapter.NotificacionViewHolder>() {
 
     class NotificacionViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val ivEmpresaAvatar: ImageView = itemView.findViewById(R.id.ivEmpresaAvatar)
@@ -27,7 +29,13 @@ class NotificacionesAdapter(private val listaNotificaciones: List<Notificacion>)
         val notif = listaNotificaciones[position]
 
         holder.tvMensajeNotif.text = notif.mensaje ?: "Tienes una nueva notificación"
-        holder.tvFechaNotif.text = notif.created_at ?: ""
+
+        val fechaRaw = notif.created_at ?: ""
+        holder.tvFechaNotif.text = if (fechaRaw.length >= 16) {
+            fechaRaw.substring(0, 16).replace("T", " ")
+        } else {
+            fechaRaw
+        }
 
         val avatarUrl = notif.empresa?.avatar
         if (!avatarUrl.isNullOrEmpty()) {
@@ -36,8 +44,14 @@ class NotificacionesAdapter(private val listaNotificaciones: List<Notificacion>)
                 .load(urlCompleta)
                 .centerCrop()
                 .into(holder.ivEmpresaAvatar)
+        } else if (notif.tipo == "nueva_postulacion") {
+            holder.ivEmpresaAvatar.setImageResource(android.R.drawable.ic_menu_agenda)
         } else {
             holder.ivEmpresaAvatar.setImageResource(android.R.drawable.ic_menu_myplaces)
+        }
+
+        holder.itemView.setOnClickListener {
+            onNotificacionClick(notif)
         }
     }
 

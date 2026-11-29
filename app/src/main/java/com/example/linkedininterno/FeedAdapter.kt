@@ -1,5 +1,6 @@
 package com.example.linkedininterno
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +22,8 @@ class FeedAdapter(
     private val onEditarVacante: (FeedItem) -> Unit,
     private val onEliminarVacante: (FeedItem) -> Unit,
     private val onPerfilClick: (Int) -> Unit,
-    private val onVerVacanteClick: (FeedItem) -> Unit
+    private val onVerVacanteClick: (FeedItem) -> Unit,
+    private val onVerPostulacionesClick: ((FeedItem) -> Unit)? = null
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val TIPO_PUBLICACION = 1
@@ -201,10 +203,11 @@ class FeedAdapter(
                 nombreEmpresa
             }
 
-            holder.tvTituloVacante.text =
-                item.puesto?.takeIf { it.isNotBlank() }
-                    ?: item.titulo?.takeIf { it.isNotBlank() }
-                            ?: "Vacante sin título"
+            val tituloVacante = item.puesto?.takeIf { it.isNotBlank() }
+                ?: item.titulo?.takeIf { it.isNotBlank() }
+                ?: "Vacante sin título"
+
+            holder.tvTituloVacante.text = tituloVacante
 
             // Salario mínimo y máximo
             holder.tvSalarioVacante.text =
@@ -272,11 +275,35 @@ class FeedAdapter(
                 )
             }
 
-            holder.btnVerVacante.setOnClickListener {
+            // Acción principal de la vacante según el rol
+            val prefs = holder.itemView.context.getSharedPreferences(
+                "SesionUsuario",
+                Context.MODE_PRIVATE
+            )
+            val idRol = prefs.getInt("ID_ROL", prefs.getInt("idRol", 1))
+
+            if (idRol == 1 && item.idVacante != null) {
+                holder.btnVerVacante.text = "Postularse"
+                holder.btnVerVacante.setOnClickListener {
+                    PostulacionHelper.mostrarDialogoPostulacion(
+                        context = holder.itemView.context,
+                        idVacante = item.idVacante,
+                        tituloVacante = tituloVacante
+                    )
+                }
+            } else {
+                holder.btnVerVacante.text = "Ver detalles"
+                holder.btnVerVacante.setOnClickListener {
+                    onVerVacanteClick(item)
+                }
+            }
+
+            // Tocar la tarjeta abre los detalles completos de la vacante
+            holder.itemView.setOnClickListener {
                 onVerVacanteClick(item)
             }
 
-            // Opciones de edición y eliminación
+            // Opciones de gestión, edición y eliminación
             if (item.esMia == true) {
 
                 holder.btnOpcionesVacante.visibility = View.VISIBLE
@@ -285,12 +312,15 @@ class FeedAdapter(
 
                     val popup = PopupMenu(view.context, view)
 
-                    popup.menu.add(0, 1, 0, "Editar Vacante")
-                    popup.menu.add(0, 2, 0, "Eliminar Vacante")
+                    popup.menu.add(0, 0, 0, "Ver Postulaciones")
+                    popup.menu.add(0, 1, 1, "Editar Vacante")
+                    popup.menu.add(0, 2, 2, "Eliminar Vacante")
 
                     popup.setOnMenuItemClickListener { menuItem ->
 
                         when (menuItem.itemId) {
+
+                            0 -> onVerPostulacionesClick?.invoke(item)
 
                             1 -> onEditarVacante(item)
 
