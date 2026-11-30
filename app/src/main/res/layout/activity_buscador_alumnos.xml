@@ -3,7 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F5F7F9">
+    android:background="#F5F7F9"
+    android:fitsSystemWindows="true">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbarBuscador"
@@ -139,7 +140,8 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvAlumnosBuscados"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingHorizontal="14dp"
         android:paddingBottom="16dp" />
