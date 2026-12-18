@@ -22,10 +22,8 @@ class ProfileActivity : AppCompatActivity() {
         val esMiPropioPerfil = (idUsuarioVisitado == -1 || idUsuarioVisitado == miIdUsuario)
 
         if (esMiPropioPerfil) {
-            // Si es perfil propio, cargamos según el rol en SharedPreferences
             cargarFragmentoPorRol(miRol, miIdUsuario)
         } else {
-            // Si es perfil de terceros, consultamos al backend para resolver si es Alumno o Empresa
             obtenerTipoUsuarioYCargarFragmento(idUsuarioVisitado)
         }
     }
@@ -47,8 +45,9 @@ class ProfileActivity : AppCompatActivity() {
                     if (usuario != null) {
                         val idRol = when {
                             usuario.empresa != null -> 2
+                            usuario.administrador != null || usuario.idRol == 3 -> 3
                             usuario.alumno != null -> 1
-                            else -> 1
+                            else -> usuario.idRol
                         }
                         cargarFragmentoPorRol(idRol, idUsuario)
                     } else {
@@ -73,10 +72,10 @@ class ProfileActivity : AppCompatActivity() {
             putInt("ID_USUARIO", idUsuario)
         }
 
-        val fragment = if (idRol == 2) {
-            PerfilEmpresaFragment().apply { arguments = bundle }
-        } else {
-            PerfilAlumnoFragment().apply { arguments = bundle }
+        val fragment = when (idRol) {
+            2 -> PerfilEmpresaFragment().apply { arguments = bundle }
+            3 -> PerfilAdminFragment().apply { arguments = bundle }
+            else -> PerfilAlumnoFragment().apply { arguments = bundle }
         }
 
         supportFragmentManager.beginTransaction()

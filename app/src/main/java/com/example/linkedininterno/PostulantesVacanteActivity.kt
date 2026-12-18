@@ -56,6 +56,13 @@ class PostulantesVacanteActivity : AppCompatActivity() {
                 }
                 startActivity(intent)
             },
+            onChatearClick = { postulacion ->
+                val intent = Intent(this, ChatActivity::class.java).apply {
+                    putExtra("DESTINATARIO_ID", postulacion.idUsuarioAlumno.toString())
+                    putExtra("DESTINATARIO_NOMBRE", postulacion.nombreCompleto)
+                }
+                startActivity(intent)
+            },
             onCambiarEstadoClick = { postulacion, posicion ->
                 mostrarDialogoCambiarEstado(postulacion, posicion)
             }

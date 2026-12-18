@@ -5,19 +5,26 @@ import com.google.gson.annotations.SerializedName
 data class RespuestaPerfil(
     @SerializedName("success") val success: Boolean,
     @SerializedName("message") val message: String,
-    @SerializedName("usuario") val usuario: UsuarioPerfil
+    @SerializedName("usuario") val usuario: UsuarioPerfil?
 )
 
 data class UsuarioPerfil(
     @SerializedName("idUsuario") val idUsuario: Int,
     @SerializedName("idRol") val idRol: Int,
-    @SerializedName("email") val email: String,
+    @SerializedName("email") val email: String?,
     @SerializedName("telefono") val telefono: String?,
     @SerializedName("sobreMi") val sobreMi: String?,
     @SerializedName("avatar") val avatar: String?,
     @SerializedName("alumno") val alumno: AlumnoPerfil?,
     @SerializedName("empresa") val empresa: EmpresaPerfil?,
+    @SerializedName("administrador") val administrador: AdministradorPerfil?,
     @SerializedName("rol") val rol: RolPerfil?
+)
+
+data class AdministradorPerfil(
+    @SerializedName("idAdministrador") val idAdministrador: Int?,
+    @SerializedName("username") val username: String?,
+    @SerializedName("numeroEmpleado") val numeroEmpleado: String?
 )
 
 data class EmpresaPerfil(

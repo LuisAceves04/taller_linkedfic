@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCrearVacante: Button
     private lateinit var btnBuscarCandidatos: MaterialButton
     private lateinit var btnBuscarVacantes: MaterialButton
+    private lateinit var btnAuditarUsuarios: MaterialButton
 
     private lateinit var tvFechaProgramada: TextView
     private lateinit var btnLimpiarFecha: ImageButton
@@ -145,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         btnCrearVacante = findViewById(R.id.btnCrearVacante)
         btnBuscarCandidatos = findViewById(R.id.btnBuscarCandidatos)
         btnBuscarVacantes = findViewById(R.id.btnBuscarVacantes)
+        btnAuditarUsuarios = findViewById(R.id.btnAuditarUsuarios)
         rvPublicaciones = findViewById(R.id.rvPublicaciones)
         tvFechaProgramada = findViewById(R.id.tvFechaProgramada)
         btnLimpiarFecha = findViewById(R.id.btnLimpiarFecha)
@@ -164,6 +166,9 @@ class MainActivity : AppCompatActivity() {
         // Alumnos (rol 1) y Administradores (rol 3) pueden buscar y filtrar vacantes
         btnBuscarVacantes.visibility = if (idRol == 1 || idRol == 3) View.VISIBLE else View.GONE
 
+        // Solo Administradores (rol 3) pueden auditar perfiles de usuarios
+        btnAuditarUsuarios.visibility = if (idRol == 3) View.VISIBLE else View.GONE
+
         btnCrearVacante.setOnClickListener {
             val intent = Intent(this, CrearVacanteActivity::class.java)
             startActivity(intent)
@@ -176,6 +181,11 @@ class MainActivity : AppCompatActivity() {
 
         btnBuscarVacantes.setOnClickListener {
             val intent = Intent(this, BuscadorVacantesActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnAuditarUsuarios.setOnClickListener {
+            val intent = Intent(this, AuditoriaUsuariosActivity::class.java)
             startActivity(intent)
         }
 

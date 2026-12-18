@@ -15,7 +15,12 @@ data class Usuario(
     @SerializedName("semestre") val semestrePlano: Int?,
 
     @SerializedName(value = "alumno") val alumno: Alumno?,
-    @SerializedName(value = "empresa") val empresa: Empresa? = null
+    @SerializedName(value = "empresa") val empresa: Empresa? = null,
+
+    @SerializedName("idRol") val idRol: Int? = null,
+    @SerializedName("tipo") val tipo: String? = null,
+    @SerializedName("titulo") val titulo: String? = null,
+    @SerializedName("subtitulo") val subtitulo: String? = null
 )
 
 data class Empresa(

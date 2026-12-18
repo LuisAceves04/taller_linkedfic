@@ -23,6 +23,7 @@ data class PostulacionItem(
 class PostulantesAdapter(
     private val listaPostulantes: List<PostulacionItem>,
     private val onVerPerfilClick: (Int) -> Unit,
+    private val onChatearClick: (PostulacionItem) -> Unit,
     private val onCambiarEstadoClick: (PostulacionItem, Int) -> Unit
 ) : RecyclerView.Adapter<PostulantesAdapter.PostulanteViewHolder>() {
 
@@ -35,6 +36,7 @@ class PostulantesAdapter(
         val tvEstado: TextView = itemView.findViewById(R.id.tvEstadoPostulacion)
         val tvMensaje: TextView = itemView.findViewById(R.id.tvMensajePostulacion)
         val btnVerPerfil: MaterialButton = itemView.findViewById(R.id.btnVerPerfilPostulante)
+        val btnChatear: MaterialButton = itemView.findViewById(R.id.btnChatearPostulante)
         val btnCambiarEstado: MaterialButton = itemView.findViewById(R.id.btnCambiarEstadoPostulacion)
     }
 
@@ -69,6 +71,12 @@ class PostulantesAdapter(
         holder.btnVerPerfil.setOnClickListener {
             if (item.idUsuarioAlumno > 0) {
                 onVerPerfilClick(item.idUsuarioAlumno)
+            }
+        }
+
+        holder.btnChatear.setOnClickListener {
+            if (item.idUsuarioAlumno > 0) {
+                onChatearClick(item)
             }
         }
 

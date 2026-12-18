@@ -312,4 +312,17 @@ interface ApiService {
         @Path("idPostulacion") idPostulacion: Int,
         @Body body: JsonObject
     ): Call<JsonObject>
+
+    @Multipart
+    @POST("perfil")
+    fun updatePerfilAdmin(
+        @Header("Authorization") token: String,
+        @Part("_method") method: RequestBody,
+        @Part("username") username: RequestBody?,
+        @Part("numeroEmpleado") numeroEmpleado: RequestBody?,
+        @Part("telefono") telefono: RequestBody?,
+        @Part("sobreMi") sobreMi: RequestBody?,
+        @Part("password") password: RequestBody?,
+        @Part avatar: MultipartBody.Part?
+    ): Call<JsonObject>
 }

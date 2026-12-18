@@ -73,6 +73,12 @@
         <activity
             android:name=".PostulantesVacanteActivity"
             android:exported="false" />
+        <activity
+            android:name=".EditProfileAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AuditoriaUsuariosActivity"
+            android:exported="false" />
 
     </application>
 

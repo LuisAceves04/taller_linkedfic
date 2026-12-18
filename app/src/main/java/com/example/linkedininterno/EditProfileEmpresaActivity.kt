@@ -106,7 +106,7 @@ class EditProfileEmpresaActivity : AppCompatActivity() {
         RetrofitClient.instance.obtenerPerfil("Bearer $token").enqueue(object : Callback<RespuestaPerfil> {
             override fun onResponse(call: Call<RespuestaPerfil>, response: Response<RespuestaPerfil>) {
                 if (response.isSuccessful && response.body() != null) {
-                    val usuario = response.body()!!.usuario
+                    val usuario = response.body()?.usuario ?: return
                     val empresa = usuario.empresa
 
                     etNombreEmpresa.setText(empresa?.nombreEmpresa ?: "")
