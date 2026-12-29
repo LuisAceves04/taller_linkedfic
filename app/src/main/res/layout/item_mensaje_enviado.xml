@@ -23,13 +23,39 @@
         android:textColor="@android:color/white"
         android:textSize="14sp" />
 
-    <TextView
-        android:id="@+id/tvHoraEnviado"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
         android:layout_marginTop="3dp"
         android:layout_marginEnd="4dp"
-        android:textColor="#7D8995"
-        android:textSize="11sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvHoraEnviado"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#7D8995"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvEstadoEnvio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="@string/chat_message_sent"
+            android:textColor="#1860A8"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvErrorEnvio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="@string/chat_message_error_retry"
+            android:textColor="#B3261E"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
 </LinearLayout>

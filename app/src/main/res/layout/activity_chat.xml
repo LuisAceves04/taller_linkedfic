@@ -67,6 +67,16 @@
                 android:textColor="#1B365D"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvChatProcesoVacante"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/chat_vacancy_process_placeholder"
+                android:textColor="#687786"
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 

@@ -86,4 +86,8 @@
     <string name="messaging_time_sent">10:40 ✓✓</string>
     <string name="messaging_message_hint">Escribe un mensaje</string>
     <string name="messaging_send_description">Enviar mensaje</string>
+    <string name="chat_vacancy_process_placeholder">Vacante o proceso asociado</string>
+    <string name="chat_message_sent">Enviado</string>
+    <string name="chat_message_received">Recibido</string>
+    <string name="chat_message_error_retry">Error al enviar · Reintentar</string>
 </resources>
