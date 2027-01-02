@@ -7,7 +7,7 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
     app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
     app:strokeColor="#E4EAF0"
     app:strokeWidth="1dp">
@@ -27,7 +27,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                app:cardBackgroundColor="#1860A8"
+                app:cardBackgroundColor="@color/azul_institucional"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
 
@@ -60,18 +60,22 @@
 
                 <TextView
                     android:id="@+id/tvTituloUsuarioAuditoria"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#0B0404"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/azul_oscuro"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="Luis Aceves Sánchez" />
 
                 <TextView
                     android:id="@+id/tvSubtituloUsuarioAuditoria"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
                     android:textColor="#536471"
                     android:textSize="13sp"
                     tools:text="correo@ejemplo.com" />
@@ -90,7 +94,7 @@
                 android:id="@+id/tvBadgeRolAuditoria"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#1860A8"
+                android:background="@color/azul_institucional"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:textColor="@android:color/white"
@@ -109,23 +113,29 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVerActividadUsuario"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
                 android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Ver actividad"
-                android:textColor="#1B365D"
+                android:textAllCaps="false"
+                android:textColor="@color/azul_oscuro"
                 android:textSize="12sp"
                 app:cornerRadius="8dp"
                 app:strokeColor="#1B365D" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVerPerfilAuditoria"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Auditar perfil"
+                android:textAllCaps="false"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
-                app:backgroundTint="#1860A8"
+                app:backgroundTint="@color/azul_institucional"
                 app:cornerRadius="8dp" />
         </LinearLayout>
 
