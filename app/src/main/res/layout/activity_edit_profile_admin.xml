@@ -174,8 +174,28 @@
                     android:text="Guardar cambios"
                     android:textColor="@android:color/white"
                     android:textStyle="bold"
-                    app:backgroundTint="#1860A8"
+                    app:backgroundTint="@color/azul_institucional"
                     app:cornerRadius="10dp" />
+
+                <ProgressBar
+                    android:id="@+id/progressAdminProfileSave"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="12dp"
+                    android:indeterminateTint="@color/azul_institucional"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvAdminProfileFormMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:text="@string/admin_profile_save_error"
+                    android:textColor="#B3261E"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCancelarEditAdmin"

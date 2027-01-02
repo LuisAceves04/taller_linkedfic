@@ -97,4 +97,5 @@
     <string name="admin_profile_logout">Cerrar sesión</string>
     <string name="admin_profile_edit">Editar perfil</string>
     <string name="admin_profile_message">Enviar mensaje</string>
+    <string name="admin_profile_save_error">No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo.</string>
 </resources>
