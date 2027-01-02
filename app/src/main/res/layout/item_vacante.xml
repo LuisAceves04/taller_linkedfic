@@ -80,10 +80,25 @@
             app:tint="#536471" />
 
         <TextView
+            android:id="@+id/tvTipoVacante"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#EAF2FC"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp"
+            android:text="@string/content_type_job"
+            android:textColor="@color/azul_institucional"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvTiempoVacante" />
+
+        <TextView
             android:id="@+id/tvSalarioVacante"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             android:background="#EAF5EE"
             android:paddingHorizontal="10dp"
             android:paddingVertical="5dp"
@@ -92,7 +107,7 @@
             android:textSize="12sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/ivLogoEmpresaVacante" />
+            app:layout_constraintTop_toBottomOf="@id/tvTipoVacante" />
 
         <TextView
             android:id="@+id/tvDescripcionVacante"

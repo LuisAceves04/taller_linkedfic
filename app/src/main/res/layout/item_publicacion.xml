@@ -81,6 +81,19 @@
                         android:textColor="#536471"
                         android:textStyle="bold"
                         android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvTipoPublicacion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:background="#EAF2FC"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="@string/content_type_publication"
+                        android:textColor="@color/azul_institucional"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 

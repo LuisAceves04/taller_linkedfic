@@ -91,4 +91,7 @@
     <string name="chat_message_received">Recibido</string>
     <string name="chat_message_error_retry">Error al enviar · Reintentar</string>
     <string name="login_error_message">No se pudo iniciar sesión. Verifica tus datos o el acceso de la cuenta.</string>
+    <string name="job_search_error">No se pudieron cargar las vacantes. Intenta de nuevo.</string>
+    <string name="content_type_publication">Publicación</string>
+    <string name="content_type_job">Oferta laboral</string>
 </resources>
